@@ -63,6 +63,8 @@ and `run_in_background: true`; wait for the completion notification and read its
    - If it reports no commits, tell the user and stop.
    - With `--at`, the reviewers see only that commit and `.sparring/challenge/`. Put every
      file they need from elsewhere (logs, later versions, notes) in `.sparring/challenge/`.
+   - `.sparring/` holds a `.gitignore` with `*`, so git already ignores it. Do not add it to
+     `.gitignore` or `.git/info/exclude`.
 2. Gather the evidence yourself first: read the code, run read-only commands, collect logs.
 
 ## 3. Write the brief, without your conclusion
@@ -75,9 +77,12 @@ project, so make it complete and neutral:
   claim to test; the reviewers are told to try to refute it.
 - **The evidence**: file paths with line ranges, commands with their output, error messages,
   log excerpts. Save long outputs as extra files in `.sparring/challenge/` and name them.
-  The reviewers have no network: Codex's sandbox blocks it and `agy` runs no commands. Save
-  anything fetched online (CI logs, pull request or issue data, `gh` output) as files there
-  too, and say where each one came from.
+  The reviewers cannot fetch anything: Codex can run web searches but no network commands
+  (`curl`, `gh`), and `agy` has neither. Save anything fetched online (CI logs, pull request
+  or issue data, `gh` output) as files there too, and say where each one came from.
+- **Only current evidence.** Before attaching a file, check it still matches the project:
+  notes, checklists and requirement files go stale. Leave out what is out of date, or say in
+  the brief which parts no longer hold. Reviewers treat every attached file as true.
 - **The code the evidence depends on**: helper functions, callers, config, the tests that
   cover it. A brief that leaves them out costs the reviewers a round of guessing.
 - **Scope**: what is out of scope, and what you already ruled out, with how.

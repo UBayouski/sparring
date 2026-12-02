@@ -63,6 +63,7 @@ fi
 out='$APPROVE'
 [[ "\$2" == *"check a question"* ]] && out='$ANSWER'
 [[ "\$2" == *"check a question"*"This is round 2"* ]] && out='$REPLY'
+[[ -n "\${FAKE_AGY_OUT:-}" ]] && out="\$FAKE_AGY_OUT"
 echo "{\"conversation_id\":\"fake-conv-1\",\"status\":\"SUCCESS\",\"response\":\"...\",\"structured_output\":\$out,\"usage\":{\"total_tokens\":1}}"
 EOF
 chmod +x "$T/bin/codex" "$T/bin/agy"
@@ -266,6 +267,8 @@ check "agy+run: copy has uncommitted work" '[[ "$(cut -d"|" -f1 "$T/agyargs.copy
 check "agy+run: may run commands"          '! grep -qx plan "$T/agyargs"'
 check "recorded per reviewer"              'grep -qP "^1\tchallenge-1\tcodex\tgpt-fake\thigh\t[0-9]+\t1234\t1\tok$" .sparring/challenge/reviews.tsv && grep -qP "^1\tchallenge-2\tagy\+run\tdefault\thigh\t" .sparring/challenge/reviews.tsv'
 check "the run's files are left alone"     '[[ ! -f .sparring/reviews.tsv ]]'
+FAKE_AGY_OUT='{"answer":"x — y, naïve","findings":[],"unchecked":[]}' FAKE_AGY_ARGS="$T/agyargs2" "$REVIEW" challenge ask --only 2 1 codex agy </dev/null >/dev/null 2>&1
+check "agy answer keeps non-ASCII text"    'grep -q "x — y, naïve" .sparring/challenge/round-1.2.answer.json'
 "$REVIEW" challenge ask 2 codex agy+run </dev/null >/dev/null 2>&1; code=$?
 check "round 2 needs a reply"              '[[ $code -eq 2 ]]'
 printf '# My conclusion\nx is never reassigned.\n## Reviewer 1\nC1: agreed\n## Reviewer 2\nC1: agreed\n' > .sparring/challenge/reply.md

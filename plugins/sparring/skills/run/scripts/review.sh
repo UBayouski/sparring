@@ -236,7 +236,7 @@ if not ok:
 if d["verdict"] == "approve" and any(i["severity"] == "blocking" for i in d["issues"]):
     d["verdict"] = "changes_requested"
     d["summary"] = str(d.get("summary") or "") + note
-json.dump(d, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(d, open(dst, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 PY
   elif node -e '' >/dev/null 2>&1; then
     node -e '
@@ -250,7 +250,7 @@ PY
       if (d.verdict === "approve" && d.issues.some(i => i.severity === "blocking")) {
         d.verdict = "changes_requested"; d.summary = String(d.summary || "") + note;
       }
-      fs.writeFileSync(dst, JSON.stringify(d));' "$f" "$tmp" "$note" || { rm -f "$tmp"; return 1; }
+      fs.writeFileSync(dst, JSON.stringify(d, null, 2));' "$f" "$tmp" "$note" || { rm -f "$tmp"; return 1; }
   else
     return 2
   fi
@@ -756,7 +756,7 @@ else:
                   for i in d["points"]))
 if not ok:
     sys.exit(1)
-json.dump(d, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(d, open(dst, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 PY
   elif node -e '' >/dev/null 2>&1; then
     node -e '
@@ -770,7 +770,7 @@ PY
         : ["agree", "disagree", "partly"].includes(d.verdict) && Array.isArray(d.points)
           && d.points.every(i => i && typeof i.id === "string" && ["stands", "withdrawn"].includes(i.status));
       if (!ok) process.exit(1);
-      fs.writeFileSync(dst, JSON.stringify(d));' "$f" "$tmp" "$r" || { rm -f "$tmp"; return 1; }
+      fs.writeFileSync(dst, JSON.stringify(d, null, 2));' "$f" "$tmp" "$r" || { rm -f "$tmp"; return 1; }
   else
     return 2
   fi
@@ -799,7 +799,7 @@ Rules:
 - Reach your own answer from the evidence. Do not take the brief's framing on trust: if the question rests on a wrong premise, say so in answer.
 - If the brief states a claim to test, try hard to refute it before you accept it.
 - Every finding needs evidence: a file and line, a command and its output, or a quoted passage. Say when something is inferred rather than checked.
-- Give every finding an id like C1, C2.
+- Give every finding an id like C1, C2. One claim per finding, so each can be accepted or disputed on its own: split a finding that makes several.
 - Put what you could not verify, and why, in unchecked.
 - confidence high only when you checked the key facts yourself.
 EOF

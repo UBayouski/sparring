@@ -83,9 +83,11 @@ extract() {
   if command -v jq >/dev/null 2>&1; then
     jq -e '.structured_output // empty'
   elif python3 -c '' >/dev/null 2>&1; then   # probe: Windows may have a python3 stub
-    python3 -c 'import json,sys; d=json.load(sys.stdin); s=d.get("structured_output"); sys.exit(1) if s is None else print(json.dumps(s))'
+    # Bytes in and out as UTF-8: on Windows Python's default is the ANSI code page (cp1252),
+    # which turned every dash in a review into mojibake.
+    python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8")); s=d.get("structured_output"); sys.exit(1) if s is None else sys.stdout.buffer.write((json.dumps(s, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))'
   elif command -v node >/dev/null 2>&1; then
-    node -e 'let t="";process.stdin.on("data",c=>t+=c).on("end",()=>{const s=JSON.parse(t).structured_output;if(s==null)process.exit(1);console.log(JSON.stringify(s))})'
+    node -e 'let t="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>t+=c).on("end",()=>{const s=JSON.parse(t).structured_output;if(s==null)process.exit(1);console.log(JSON.stringify(s,null,2))})'
   else
     cat   # no JSON tool: keep the whole envelope; the orchestrator reads structured_output itself
   fi

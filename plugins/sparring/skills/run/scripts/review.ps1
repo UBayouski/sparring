@@ -734,7 +734,7 @@ function Write-ChallengePrompt([int] $Round, [int] $Num, [bool] $Run, [string] $
       '- Reach your own answer from the evidence. Do not take the brief''s framing on trust: if the question rests on a wrong premise, say so in answer.',
       '- If the brief states a claim to test, try hard to refute it before you accept it.',
       '- Every finding needs evidence: a file and line, a command and its output, or a quoted passage. Say when something is inferred rather than checked.',
-      '- Give every finding an id like C1, C2.',
+      '- Give every finding an id like C1, C2. One claim per finding, so each can be accepted or disputed on its own: split a finding that makes several.',
       '- Put what you could not verify, and why, in unchecked.',
       '- confidence high only when you checked the key facts yourself.'
     )
