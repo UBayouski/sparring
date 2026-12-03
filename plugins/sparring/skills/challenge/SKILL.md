@@ -119,8 +119,12 @@ For each answer, compare it with your conclusion: agrees, disagrees, or agrees f
 different reason. Check every finding that goes against you yourself, in the code. Do not
 dismiss it because the other reviewer agreed with you.
 
-Run round 2 only if `rounds=2` and at least one reviewer disagrees, or raised a finding you
-think is wrong. Otherwise go to step 6.
+Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
+it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
+- If their findings changed your conclusion to theirs and you dispute none of them, there
+  is nothing to argue: skip round 2.
+- If you dispute only minor findings, you may skip round 2, but list each one in the report
+  as "disputed, not put back to the reviewer", with your evidence.
 
 Write `.sparring/challenge/reply.md`:
 
@@ -150,7 +154,13 @@ Report briefly:
   tool/model, its answer in one line, its confidence, and (after round 2) its verdict.
 - **The strongest point against your conclusion**, with its evidence, and whether it stands.
   If there is none, say so.
-- Findings that changed your mind, and findings you still dispute, with why.
+- **The findings, sorted by what you did with them**, most important first in each group:
+  - *Confirmed*: you checked it in the code yourself (file and line).
+  - *Plausible, not tested*: it holds up on reading, but needs a run, a live system or a
+    second user to settle.
+  - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
+    it was not put back to the reviewer).
+  Say which findings changed your mind. Leave out minor ones, or give their count in one line.
 - What nobody could verify (`unchecked`).
 - From `.sparring/challenge/reviews.tsv`: each reviewer call with the model that ran,
   seconds, tokens and result, plus the total time and tokens. If the question turned out to

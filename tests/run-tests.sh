@@ -259,7 +259,7 @@ check "both reviewers answer"              '[[ $code -eq 0 && "$out" == *"== rev
 check "answers saved by number"            '[[ -s .sparring/challenge/round-1.1.answer.json && -s .sparring/challenge/round-1.2.answer.json ]]'
 check "agy answer unwrapped"               '! grep -q structured_output .sparring/challenge/round-1.2.answer.json'
 check "challenge schema passed"            'grep -q challenge.schema.json "$FAKE_ARGS" && grep -q challenge.schema.json "$T/agyargs"'
-check "prompt: brief and evidence rules"   'grep -q "challenge/brief.md" "$FAKE_ARGS" && grep -q "Every finding needs evidence" "$FAKE_ARGS"'
+check "prompt: brief and evidence rules"   'grep -q "challenge/brief.md" "$FAKE_ARGS" && grep -q "Every finding needs evidence" "$FAKE_ARGS" && grep -q "give at most 10" "$FAKE_ARGS" && grep -q "\"checked:\"" "$FAKE_ARGS"'
 check "effort defaults to high"            'grep -qx model_reasoning_effort=high "$FAKE_ARGS"'
 cwd="$(cat "$T/agyargs.cwd")"
 check "agy+run: in a copy, removed after"  '[[ "$cwd" == */sparring-copy.*/project && ! -d "$cwd" ]]'

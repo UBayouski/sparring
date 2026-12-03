@@ -305,7 +305,7 @@ try {
   Test-That 'agy answer unwrapped' ((Get-Content -Raw .sparring\challenge\round-1.2.answer.json) -notmatch 'structured_output')
   $fa = (Get-FakeArgs) -join ' '; $ga = (Get-Content "$T\agyargs.txt") -join ' '
   Test-That 'challenge schema passed' ($fa -match 'challenge\.schema\.json' -and $ga -match 'challenge\.schema\.json')
-  Test-That 'prompt: brief and evidence rules' ($fa -match 'challenge/brief\.md' -and $fa -match 'Every finding needs evidence')
+  Test-That 'prompt: brief and evidence rules' ($fa -match 'challenge/brief\.md' -and $fa -match 'Every finding needs evidence' -and $fa -match 'give at most 10' -and $fa -match '"checked:"')
   Test-That 'effort defaults to high' ((Get-FakeArgs) -contains 'model_reasoning_effort=high')
   $cwd = (Get-Content "$T\agyargs.txt.cwd" | Select-Object -First 1).Trim()
   Test-That 'agy+run: in a copy, removed after' ($cwd -match 'sparring-copy\.[0-9a-f]+\\project$' -and -not (Test-Path -LiteralPath $cwd))
