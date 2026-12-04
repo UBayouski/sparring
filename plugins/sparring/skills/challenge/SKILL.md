@@ -80,6 +80,9 @@ project, so make it complete and neutral:
   The reviewers cannot fetch anything: Codex can run web searches but no network commands
   (`curl`, `gh`), and `agy` has neither. Save anything fetched online (CI logs, pull request
   or issue data, `gh` output) as files there too, and say where each one came from.
+  The same goes for online documentation the answer depends on (an API reference, a rules
+  page): attach the pages. Left as an open point in the brief, only Codex can look them up,
+  so those facts get one reviewer, not two.
 - **Only current evidence.** Before attaching a file, check it still matches the project:
   notes, checklists and requirement files go stale. Leave out what is out of date, or say in
   the brief which parts no longer hold. Reviewers treat every attached file as true.
@@ -117,7 +120,8 @@ working tree changed while they ran, and every answer was rejected: show the use
 
 For each answer, compare it with your conclusion: agrees, disagrees, or agrees for a
 different reason. Check every finding that goes against you yourself, in the code. Do not
-dismiss it because the other reviewer agreed with you.
+dismiss it because the other reviewer agreed with you. When two reviewers contradict each
+other on a fact, check it yourself, whichever side you were on.
 
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
@@ -164,6 +168,12 @@ Report briefly:
   - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
     it was not put back to the reviewer).
   Say which findings changed your mind. Leave out minor ones, or give their count in one line.
+  Where one reviewer's finding contradicts another's, name both: "Antigravity says X; Codex
+  says the opposite (C10), and the docs it cites back Codex", not "Codex makes the same point".
+- **Outside the question**: what a reviewer found on the way that does not change the answer
+  but matters to the project, such as a defect in existing code or a document that is out of
+  date. One line each, with its location and whether you checked it. Out of scope for the
+  question is no reason to drop it. If there is none, leave the section out.
 - What nobody could verify (`unchecked`).
 - From `.sparring/challenge/reviews.tsv`: each reviewer call with the model that ran,
   seconds, tokens and result, plus the total time and tokens. If the question turned out to
