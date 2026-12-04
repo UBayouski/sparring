@@ -733,6 +733,7 @@ function Write-ChallengePrompt([int] $Round, [int] $Num, [bool] $Run, [string] $
       'Rules:',
       '- Reach your own answer from the evidence. Do not take the brief''s framing on trust: if the question rests on a wrong premise, say so in answer.',
       '- If the brief states a claim to test, try hard to refute it before you accept it.',
+      '- If the brief lists several claims to test, start answer with one line per claim: its label, then correct, partly correct or wrong, and the file and line that settles it. Keep findings for the claims you correct or refute and for what the list misses.',
       '- Every finding needs evidence: a file and line, a command and its output, or a quoted passage. Say when something is inferred rather than checked.',
       '- Give every finding an id like C1, C2. One claim per finding, so each can be accepted or disputed on its own: split a finding that makes several.',
       '- Order findings by impact, most important first, and give at most 10. Mention smaller points in one line in answer instead.',

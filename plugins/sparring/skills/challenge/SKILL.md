@@ -121,7 +121,9 @@ working tree changed while they ran, and every answer was rejected: show the use
 For each answer, compare it with your conclusion: agrees, disagrees, or agrees for a
 different reason. Check every finding that goes against you yourself, in the code. Do not
 dismiss it because the other reviewer agreed with you. When two reviewers contradict each
-other on a fact, check it yourself, whichever side you were on.
+other on a fact, check it yourself, whichever side you were on. If reading cannot settle a
+finding but a run can, and you already have the means (a test, a script you wrote for the
+brief), run it before you report.
 
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
@@ -167,14 +169,18 @@ Report briefly:
     second user to settle.
   - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
     it was not put back to the reviewer).
-  Say which findings changed your mind. Leave out minor ones, or give their count in one line.
+  Say which findings changed your mind. You may leave out minor ones, but then give their
+  count and where they are ("5 smaller points, in reviewer 2's answer"), so none is dropped
+  without a trace. When reviewers correct a claim in opposite directions (one says its impact
+  is overstated, the other understated), give both, not one "narrowed".
   Where one reviewer's finding contradicts another's, name both: "Antigravity says X; Codex
   says the opposite (C10), and the docs it cites back Codex", not "Codex makes the same point".
 - **Outside the question**: what a reviewer found on the way that does not change the answer
   but matters to the project, such as a defect in existing code or a document that is out of
   date. One line each, with its location and whether you checked it. Out of scope for the
   question is no reason to drop it. If there is none, leave the section out.
-- What nobody could verify (`unchecked`).
+- What nobody could verify (`unchecked`). Where a quick check would settle a point (one
+  command, one click in a browser), say which.
 - From `.sparring/challenge/reviews.tsv`: each reviewer call with the model that ran,
   seconds, tokens and result, plus the total time and tokens. If the question turned out to
   be settled by the evidence alone (one log line, one failing assertion), say that one
