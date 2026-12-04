@@ -125,6 +125,9 @@ it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
   is nothing to argue: skip round 2.
 - If you dispute only minor findings, you may skip round 2, but list each one in the report
   as "disputed, not put back to the reviewer", with your evidence.
+- If the disagreement comes down to priorities or risk (when to ship, what to accept), not
+  to facts, more evidence will not settle it: skip round 2 and put both sides in the report,
+  as a decision for the user.
 
 Write `.sparring/challenge/reply.md`:
 
