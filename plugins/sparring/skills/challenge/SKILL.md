@@ -128,7 +128,9 @@ brief), run it before you report.
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
 - If their findings changed your conclusion to theirs and you dispute none of them, there
-  is nothing to argue: skip round 2.
+  is nothing to argue: skip round 2. Refuting your answer does not confirm theirs: if you
+  take over an alternative a reviewer proposed, say in the report whose proposal it is and
+  that nobody has reviewed or tested it.
 - If you dispute only minor findings, you may skip round 2, but list each one in the report
   as "disputed, not put back to the reviewer", with your evidence.
 - If the disagreement comes down to priorities or risk (when to ship, what to accept), not
@@ -160,7 +162,9 @@ Report briefly:
 - The question, and your conclusion (the one you stated before round 1, and the final one if
   it changed).
 - **Verdict**: all reviewers agree, they split, or they disagree with you. For each reviewer:
-  tool/model, its answer in one line, its confidence, and (after round 2) its verdict.
+  tool/model, its answer in one line, its confidence, and (after round 2) its verdict. If
+  one reviewer ran things and another only read (plain `agy` cannot run or fetch), say so:
+  the same "high" does not weigh the same.
 - **The strongest point against your conclusion**, with its evidence, and whether it stands.
   If there is none, say so.
 - **The findings, sorted by what you did with them**, most important first in each group:
