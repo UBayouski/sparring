@@ -803,6 +803,7 @@ Rules:
 - Give every finding an id like C1, C2. One claim per finding, so each can be accepted or disputed on its own: split a finding that makes several.
 - Order findings by impact, most important first, and give at most 10. Mention smaller points in one line in answer instead.
 - Start each finding's evidence with "checked:" if you verified it yourself, or "inferred:" if you reasoned it from reading.
+- "checked:" means you read it or ran it during this review. A fact you know from memory, or a page you could not open here, is "inferred:", even when you name its URL.
 - Put what you could not verify, and why, in unchecked.
 - confidence high only when you checked the key facts yourself.
 EOF

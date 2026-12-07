@@ -123,7 +123,10 @@ different reason. Check every finding that goes against you yourself, in the cod
 dismiss it because the other reviewer agreed with you. When two reviewers contradict each
 other on a fact, check it yourself, whichever side you were on. If reading cannot settle a
 finding but a run can, and you already have the means (a test, a script you wrote for the
-brief), run it before you report.
+brief), run it before you report. A reviewer's proposed alternative rests on facts too:
+check them against the other reviewer's findings before you offer it to the user. Two
+reviewers rarely say they contradict each other; one proposal often quietly conflicts with
+the other's finding.
 
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
@@ -136,6 +139,8 @@ it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
 - If the disagreement comes down to priorities or risk (when to ship, what to accept), not
   to facts, more evidence will not settle it: skip round 2 and put both sides in the report,
   as a decision for the user.
+- Reviewers disagreeing with each other is not a reason to skip. In the report, name the
+  rule above that let you skip round 2.
 
 Write `.sparring/challenge/reply.md`:
 
@@ -168,7 +173,9 @@ Report briefly:
 - **The strongest point against your conclusion**, with its evidence, and whether it stands.
   If there is none, say so.
 - **The findings, sorted by what you did with them**, most important first in each group:
-  - *Confirmed*: you checked it in the code yourself (file and line).
+  - *Confirmed*: you checked it yourself, in the code (file and line) or in the source it
+    cites (URL). A source only a reviewer opened goes under *Plausible*, with whose source
+    it is. A plain `agy` "checked:" citing a web page is from memory: `agy` cannot fetch.
   - *Plausible, not tested*: it holds up on reading, but needs a run, a live system or a
     second user to settle.
   - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
@@ -191,6 +198,9 @@ Report briefly:
   reviewer at `medium` would have been enough next time.
 - Where the files are: `.sparring/challenge/` (the challenge before this one is in
   `.sparring/challenge-previous/`).
+
+Before you send the report, go through each reviewer's finding ids and the smaller points
+in its answer: each one is in the report, in a count, or named as disputed.
 
 Do not change code, and do not start the `run` skill. If the outcome calls for a change,
 say what you would change and let the user decide.
