@@ -133,6 +133,18 @@ the other's finding. To settle a contradiction against a reviewer with "the docs
 first read every page that reviewer cited: a claim that something does not exist needs the
 whole reference, not the one page you opened.
 
+**Novelty claims** (prior art, "nobody does X", "this differentiates it") need the same
+care, because absence is the hardest thing to show:
+- "Not found" is not "unclaimed". Report what was searched and how deep, not that a gap
+  exists.
+- An item known only by its title or a snippet is unknown, not ruled out. If its title
+  touches the differentiator, open it before you report; if nobody could, name it in the
+  report as the open risk.
+- A differentiator a reviewer proposes is a novelty claim too. Search for it once in its
+  own words before you put it in the report.
+- Search beyond hackathon galleries: the sponsor's own blog and sample apps, and shipping
+  products in the field.
+
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
 - If their findings changed your conclusion to theirs and you dispute none of them, there
