@@ -83,6 +83,9 @@ project, so make it complete and neutral:
   The same goes for online documentation the answer depends on (an API reference, a rules
   page): attach the pages. Left as an open point in the brief, only Codex can look them up,
   so those facts get one reviewer, not two.
+- **Files, not folders.** Name each file a reviewer should read. Plain `agy` cannot list a
+  folder, so "the earlier review is in `.sparring/challenge-previous/`" leaves it guessing
+  file names.
 - **Only current evidence.** Before attaching a file, check it still matches the project:
   notes, checklists and requirement files go stale. Leave out what is out of date, or say in
   the brief which parts no longer hold. Reviewers treat every attached file as true.
@@ -126,7 +129,9 @@ finding but a run can, and you already have the means (a test, a script you wrot
 brief), run it before you report. A reviewer's proposed alternative rests on facts too:
 check them against the other reviewer's findings before you offer it to the user. Two
 reviewers rarely say they contradict each other; one proposal often quietly conflicts with
-the other's finding.
+the other's finding. To settle a contradiction against a reviewer with "the docs have no X",
+first read every page that reviewer cited: a claim that something does not exist needs the
+whole reference, not the one page you opened.
 
 Run round 2 only if `rounds=2` and at least one reviewer disagrees with your conclusion as
 it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
@@ -141,6 +146,10 @@ it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
   as a decision for the user.
 - Reviewers disagreeing with each other is not a reason to skip. In the report, name the
   rule above that let you skip round 2.
+- If the reviewers proposed different alternatives, run round 2 and put each reviewer's
+  alternative to the other in `reply.md` ("Reviewer 2 proposes X: score it the same way,
+  and say what breaks it"). Otherwise each alternative is judged only by its author, and
+  self-scores from two reviewers are not on one scale: do not rank alternatives by them.
 
 Write `.sparring/challenge/reply.md`:
 
@@ -200,7 +209,9 @@ Report briefly:
   `.sparring/challenge-previous/`).
 
 Before you send the report, go through each reviewer's finding ids and the smaller points
-in its answer: each one is in the report, in a count, or named as disputed.
+in its answer: each one is in the report, in a count, or named as disputed. A reduced
+version of an option a reviewer rejected as too big ("one scenario fits in 40–55 h") is an
+option: list it beside the alternatives.
 
 Do not change code, and do not start the `run` skill. If the outcome calls for a change,
 say what you would change and let the user decide.
