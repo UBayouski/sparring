@@ -101,6 +101,9 @@ reviewers can read the project, so the conversation is the only place they canno
 
 ## 4. Round 1
 
+First check that the user has your conclusion from step 3, in a message of its own. If not,
+send it now: telling it after the reviewers have answered does not count.
+
 Run `CHALLENGE ask 1 <entry> <entry> ...`, one argument per reviewer entry. Every reviewer
 runs at once. The output has one `== reviewer N: tool/model:effort, result ==` line per
 reviewer, each followed by its answer when the result is `ok`:
@@ -197,6 +200,9 @@ Report briefly:
   - *Confirmed*: you checked it yourself, in the code (file and line) or in the source it
     cites (URL). A source only a reviewer opened goes under *Plausible*, with whose source
     it is. A plain `agy` "checked:" citing a web page is from memory: `agy` cannot fetch.
+    A probe or test a reviewer ran is that reviewer's evidence: name the reviewer ("Codex's
+    probe showed"). A finding the reviewer marked "inferred:" stays inferred, however
+    plainly the report words it, until you open its source.
   - *Plausible, not tested*: it holds up on reading, but needs a run, a live system or a
     second user to settle.
   - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
@@ -223,7 +229,12 @@ Report briefly:
 Before you send the report, go through each reviewer's finding ids and the smaller points
 in its answer: each one is in the report, in a count, or named as disputed. A reduced
 version of an option a reviewer rejected as too big ("one scenario fits in 40–55 h") is an
-option: list it beside the alternatives.
+option: list it beside the alternatives. Before you advise against an option because of a
+flaw, check whether a reviewer's version of it avoids that flaw (keeps the finding and
+labels it, rather than deleting it). If one does, the flaw rules out only the plain
+version: report the reviewer's version and score it. Points a reviewer adds or repeats in
+a round 2 comment, and the costs it names for an option (a step that runs only on the
+live platform, say), count as smaller points too.
 
 Do not change code, and do not start the `run` skill. If the outcome calls for a change,
 say what you would change and let the user decide.
