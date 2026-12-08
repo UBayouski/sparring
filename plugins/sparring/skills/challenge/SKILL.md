@@ -155,7 +155,10 @@ it stands now, or raised a finding you think is wrong. Otherwise go to step 6.
   take over an alternative a reviewer proposed, say in the report whose proposal it is and
   that nobody has reviewed or tested it.
 - If you dispute only minor findings, you may skip round 2, but list each one in the report
-  as "disputed, not put back to the reviewer", with your evidence.
+  as "disputed, not put back to the reviewer", with your evidence. A finding its reviewer
+  ranks among the things to fix first, or backs with a run, is not minor: put your dispute
+  to that reviewer in round 2, and test your counter-argument against the evidence in the
+  brief first.
 - If the disagreement comes down to priorities or risk (when to ship, what to accept), not
   to facts, more evidence will not settle it: skip round 2 and put both sides in the report,
   as a decision for the user.
@@ -202,7 +205,10 @@ Report briefly:
     it is. A plain `agy` "checked:" citing a web page is from memory: `agy` cannot fetch.
     A probe or test a reviewer ran is that reviewer's evidence: name the reviewer ("Codex's
     probe showed"). A finding the reviewer marked "inferred:" stays inferred, however
-    plainly the report words it, until you open its source.
+    plainly the report words it, until you open its source. Code you wrote or read earlier
+    in the session counts only if you read the lines the finding names after the reviewers
+    answered. Never put "I checked each one" over a group: mark each item as checked by you,
+    shown by a reviewer's run, or read by a reviewer.
   - *Plausible, not tested*: it holds up on reading, but needs a run, a live system or a
     second user to settle.
   - *Disputed*: why, with the evidence, and whether the reviewer kept it in round 2 (or that
@@ -213,6 +219,8 @@ Report briefly:
   is overstated, the other understated), give both, not one "narrowed".
   Where one reviewer's finding contradicts another's, name both: "Antigravity says X; Codex
   says the opposite (C10), and the docs it cites back Codex", not "Codex makes the same point".
+  When two proposed fixes change the same check, say how they combine (one makes a match
+  stricter, the other looser: which cases each one still reaches).
 - **Outside the question**: what a reviewer found on the way that does not change the answer
   but matters to the project, such as a defect in existing code or a document that is out of
   date. One line each, with its location and whether you checked it. Out of scope for the
