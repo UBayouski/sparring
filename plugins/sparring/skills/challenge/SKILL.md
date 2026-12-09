@@ -221,6 +221,12 @@ Report briefly:
   says the opposite (C10), and the docs it cites back Codex", not "Codex makes the same point".
   When two proposed fixes change the same check, say how they combine (one makes a match
   stricter, the other looser: which cases each one still reaches).
+  When a reviewer withdraws a point or a ranking in round 2 but rebuts the argument you gave
+  against it, report the rebuttal as well as the withdrawal: "Codex dropped it to second
+  place, but says an ordinary I/O error triggers it, not only a crash".
+- **The option you recommend**: list what the reviewers said would break it, including the
+  reviewer that proposed it, and the change that avoids each break. An option that wins the
+  comparison still carries its weaknesses into the plan.
 - **Outside the question**: what a reviewer found on the way that does not change the answer
   but matters to the project, such as a defect in existing code or a document that is out of
   date. One line each, with its location and whether you checked it. Out of scope for the
