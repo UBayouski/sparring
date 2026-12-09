@@ -144,7 +144,12 @@ care, because absence is the hardest thing to show:
   touches the differentiator, open it before you report; if nobody could, name it in the
   report as the open risk.
 - A differentiator a reviewer proposes is a novelty claim too. Search for it once in its
-  own words before you put it in the report.
+  own words before you put it in the report. Search for what it does and for whom too, not
+  only its name: a "waiver register" is also an approval with an expiry, a lease, a hold on
+  a payment. Run those words over the lists you already have.
+- In the report, give each idea every close rival that you or a reviewer found, entries in
+  the same competition first. Where one reviewer calls a rival close and the other says
+  there is none, name both.
 - Search beyond hackathon galleries: the sponsor's own blog and sample apps, and shipping
   products in the field.
 
