@@ -141,8 +141,9 @@ diagnosis, an analysis, a design decision, "is this safe". Nobody changes code.
 1. Claude gathers the evidence and writes a brief to `.sparring/challenge/brief.md`: the
    question, phrased openly, plus file and line references, command output, logs and the
    code the evidence depends on. **Claude's own conclusion stays out of the brief.** Claude
-   tells you its conclusion before the reviewers start, so you can see it was not adjusted
-   afterwards.
+   writes its conclusion to `.sparring/challenge/conclusion.md` before the reviewers start,
+   and the script refuses to run them without it, so you can see it was not adjusted
+   afterwards. The script keeps that file out of the project while the reviewers run.
 2. All reviewers answer at the same time, each on its own: an answer, a confidence, findings
    that each cite evidence, and what it could not verify.
 3. Claude compares their answers with its conclusion and checks every finding that goes

@@ -33,6 +33,7 @@ if (`$env:FAKE_DELETE) { Remove-Item -Force -LiteralPath `$env:FAKE_DELETE }
 if (`$env:FAKE_SLEEP) { Start-Sleep -Seconds ([int] `$env:FAKE_SLEEP) }
 # Where it ran, and what it saw there: a.py's last line, .sparring's entries, branch count.
 (Get-Location).Path | Set-Content -Encoding utf8 "`$env:FAKE_ARGS.ccwd"
+if (Test-Path .sparring\challenge\conclusion.md) { 'seen' | Set-Content -Encoding ascii "`$env:FAKE_ARGS.sawconclusion" }
 `$last = if (Test-Path a.py) { @(Get-Content a.py)[-1] } else { '' }
 `$sp = (@(Get-ChildItem -Force -Name .sparring -ErrorAction SilentlyContinue) -join ' ')
 `$refs = @(& git for-each-ref refs/heads refs/remotes 2>`$null).Count
@@ -320,11 +321,17 @@ try {
   $null = Invoke-Rev challenge ask 1 codex
   Test-That 'ask needs a brief' ($code -eq 2)
   Set-Content -Encoding ascii .sparring\challenge\brief.md 'Why does x stay 1?'
+  $out = Invoke-RevErr challenge ask 1 codex
+  Test-That 'ask 1 needs the conclusion first' ($code -eq 2 -and $out -match 'conclusion\.md is missing')
+  Set-Content -Encoding ascii .sparring\challenge\conclusion.md 'x is never reassigned.'
+  Remove-Item "$env:FAKE_ARGS.sawconclusion" -ErrorAction SilentlyContinue
   Add-Content -Path a.py -Value 'y = 3'   # uncommitted: the +run copy must have it
   $aNow = (Get-FileHash a.py).Hash
   $env:FAKE_AGY_ARGS = "$T\agyargs.txt"
   $out = Invoke-Rev challenge ask 1 codex/default agy+run
   Test-That 'both reviewers answer' ($code -eq 0 -and $out -match '(?s)== reviewer 1: codex/default:high, ok ==.*"answer".*== reviewer 2: agy\+run/default:high, ok ==')
+  Test-That 'conclusion hidden from reviewers' (-not (Test-Path "$env:FAKE_ARGS.sawconclusion") -and -not (Test-Path (Join-Path (& git rev-parse --absolute-git-dir) 'sparring-conclusion.md')))
+  Test-That 'conclusion back, and in the output' ((Get-Content -Raw .sparring\challenge\conclusion.md).Trim() -eq 'x is never reassigned.' -and $out -match '(?s)^== your conclusion, on file before the reviewers ran.*x is never reassigned\..*== reviewer 1')
   Test-That 'answers saved by number' ((Test-Path .sparring\challenge\round-1.1.answer.json) -and (Test-Path .sparring\challenge\round-1.2.answer.json))
   Test-That 'agy answer unwrapped' ((Get-Content -Raw .sparring\challenge\round-1.2.answer.json) -notmatch 'structured_output')
   $fa = (Get-FakeArgs) -join ' '; $ga = (Get-Content "$T\agyargs.txt") -join ' '
@@ -383,6 +390,7 @@ try {
   Test-That '--at: a bad commit is refused' ($code -eq 2)
   $null = Invoke-Rev challenge init --at HEAD codex,agy
   Set-Content -Encoding ascii .sparring\challenge\brief.md 'Why does x stay 1?'
+  Set-Content -Encoding ascii .sparring\challenge\conclusion.md 'x is never reassigned.'
   Add-Content -Path a.py -Value 'a dirty line'   # an uncommitted change the reviewers must not see
   Remove-Item "$env:FAKE_ARGS.ccwd", "$T\agyargs.txt.cwd" -ErrorAction SilentlyContinue
   $env:FAKE_AGY_ARGS = "$T\agyargs.txt"

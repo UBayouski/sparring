@@ -869,9 +869,16 @@ challenge_init() {
     printf '%s\n' "$at" > "$CH_DIR/at"
     echo "challenge: every reviewer works in a clean copy of commit ${at:0:12}"
   fi
-  echo "challenge: write the question and the evidence to $CH_DIR/brief.md, then tell the user your own conclusion in your reply (not in a file, not only in your thinking), then run: challenge ask 1 <reviewers>"
+  echo "challenge: write the question and the evidence to $CH_DIR/brief.md, and your own answer, in two or three lines, to $CH_DIR/conclusion.md (kept out of the reviewers' sight while they run), then run: challenge ask 1 <reviewers>"
   grep '^READY_REVIEWERS:' <<< "$CHECK_OUT" || true
   json_tool >/dev/null || echo "warning: no jq, python3 or node found; answers are not validated"
+  return 0
+}
+
+# Put the orchestrator's conclusion back in the challenge folder after the reviewers ran.
+CH_CONCL="" CH_HIDDEN=""
+restore_conclusion() {
+  if [[ -n "$CH_HIDDEN" && -f "$CH_HIDDEN" ]]; then mv -f "$CH_HIDDEN" "$CH_CONCL"; fi
   return 0
 }
 
@@ -897,6 +904,15 @@ challenge_ask() {
   [[ -s "$CH_DIR/brief.md" ]] || die "$CH_DIR/brief.md is missing; write the question and the evidence there first" 2
   if ((round == 2)); then
     [[ -s "$CH_DIR/reply.md" ]] || die "$CH_DIR/reply.md is missing; write your conclusion and replies there first" 2
+  fi
+  # Round 1: the orchestrator's own conclusion must be on file before any reviewer starts.
+  # It sits in the git folder while they run, so none of them can read it in the project.
+  CH_CONCL="" CH_HIDDEN=""
+  if ((round == 1)); then
+    CH_CONCL="$CH_DIR/conclusion.md" CH_HIDDEN="$(git rev-parse --absolute-git-dir)/sparring-conclusion.md"
+    # A run that was killed leaves it in the git folder: put it back.
+    if [[ ! -s "$CH_CONCL" && -s "$CH_HIDDEN" ]]; then mv -f "$CH_HIDDEN" "$CH_CONCL"; fi
+    [[ -s "$CH_CONCL" ]] || die "$CH_CONCL is missing; write your own answer to the question there first, in two or three lines. The reviewers cannot read it: it is moved out of the project while they run" 2
   fi
   local schema="$SCRIPT_DIR/../../challenge/challenge.schema.json"
   ((round == 2)) && schema="$SCRIPT_DIR/../../challenge/challenge-reply.schema.json"
@@ -926,7 +942,8 @@ challenge_ask() {
   before="$(tree_state)"
   export SPARRING_REVIEW_TIMEOUT="$limit"
   COPY_DIRS=()
-  trap 'rm -rf ${COPY_DIRS[@]+"${COPY_DIRS[@]}"}' EXIT
+  trap 'rm -rf ${COPY_DIRS[@]+"${COPY_DIRS[@]}"}; restore_conclusion' EXIT
+  [[ -z "$CH_HIDDEN" ]] || mv -f "$CH_CONCL" "$CH_HIDDEN"
   for ((slot = 1; slot <= n; slot++)); do
     [[ "${S_STATE[slot]}" == run ]] || continue
     tag="$CH_DIR/round-$round.$slot"
@@ -972,6 +989,7 @@ challenge_ask() {
     waited=$((waited + 1))
   done
   rm -rf ${COPY_DIRS[@]+"${COPY_DIRS[@]}"}; COPY_DIRS=()
+  restore_conclusion
 
   # A reviewer that changed the tree cannot be told apart from the others, so all are rejected.
   local changed=0
@@ -979,6 +997,9 @@ challenge_ask() {
 
   local TSV="$CH_DIR/reviews.tsv" tool label model effort kind finished log_file out result v
   local ok=0 timeouts=0 others=0 report=""
+  if [[ -n "$CH_CONCL" && -s "$CH_CONCL" ]]; then
+    report="== your conclusion, on file before the reviewers ran ($CH_CONCL) =="$'\n'"$(cat "$CH_CONCL")"$'\n'
+  fi
   for ((slot = 1; slot <= n; slot++)); do
     [[ "${S_STATE[slot]}" == skip ]] && continue
     tool="${S_TOOL[slot]}" label="${S_LABEL[slot]}" model="${S_MODEL[slot]}" effort="${S_EFFORT[slot]}"

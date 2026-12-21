@@ -802,7 +802,7 @@ function Invoke-ChallengeInit([string[]] $A) {
     [System.IO.File]::WriteAllText((Join-Path $top "$ChDir/at"), "$at`n", $Utf8)
     Write-Output "challenge: every reviewer works in a clean copy of commit $($at.Substring(0, 12))"
   }
-  Write-Output "challenge: write the question and the evidence to $ChDir/brief.md, then tell the user your own conclusion in your reply (not in a file, not only in your thinking), then run: challenge ask 1 <reviewers>"
+  Write-Output "challenge: write the question and the evidence to $ChDir/brief.md, and your own answer, in two or three lines, to $ChDir/conclusion.md (kept out of the reviewers' sight while they run), then run: challenge ask 1 <reviewers>"
   $checkOut | Where-Object { $_ -match '^READY_REVIEWERS:' } | ForEach-Object { Write-Output $_ }
 }
 
@@ -834,6 +834,16 @@ function Invoke-ChallengeAsk([string[]] $A) {
   if (-not (Test-Path "$ChDir/reviews.tsv")) { Die "run 'review.ps1 challenge init' first" 2 }
   if (-not (Test-NonEmpty "$ChDir/brief.md")) { Die "$ChDir/brief.md is missing; write the question and the evidence there first" 2 }
   if ($r -eq 2 -and -not (Test-NonEmpty "$ChDir/reply.md")) { Die "$ChDir/reply.md is missing; write your conclusion and replies there first" 2 }
+  # Round 1: the orchestrator's own conclusion must be on file before any reviewer starts.
+  # It sits in the git folder while they run, so none of them can read it in the project.
+  $concl = ''; $hidden = ''
+  if ($r -eq 1) {
+    $concl = "$ChDir/conclusion.md"
+    $hidden = Join-Path ((& git rev-parse --absolute-git-dir) | Select-Object -First 1) 'sparring-conclusion.md'
+    # A run that was killed leaves it in the git folder: put it back.
+    if (-not (Test-NonEmpty $concl) -and (Test-Path -LiteralPath $hidden)) { Move-Item -Force -LiteralPath $hidden -Destination $concl }
+    if (-not (Test-NonEmpty $concl)) { Die "$concl is missing; write your own answer to the question there first, in two or three lines. The reviewers cannot read it: it is moved out of the project while they run" 2 }
+  }
   $skills = Split-Path -Parent (Split-Path -Parent $ScriptDir)
   $schemaFile = if ($r -eq 1) { 'challenge.schema.json' } else { 'challenge-reply.schema.json' }
   $schema = Join-Path $skills "challenge\$schemaFile"
@@ -863,6 +873,7 @@ function Invoke-ChallengeAsk([string[]] $A) {
   $before = Get-TreeState
   $env:SPARRING_REVIEW_TIMEOUT = "$limit"
   $started = Get-Date
+  if ($hidden) { Move-Item -Force -LiteralPath $concl -Destination $hidden }
   foreach ($s in $slots) {
     if ($s.State -ne 'run') { continue }
     $tag = "$ChDir/round-$r.$($s.Num)"
@@ -906,6 +917,7 @@ function Invoke-ChallengeAsk([string[]] $A) {
     Start-Sleep -Milliseconds 500
   }
   foreach ($s in $slots) { Remove-ReviewCopy $s.CopyDir }
+  if ($hidden -and (Test-Path -LiteralPath $hidden)) { Move-Item -Force -LiteralPath $hidden -Destination $concl }
 
   # A reviewer that changed the tree cannot be told apart from the others, so all are rejected.
   $changed = (Get-TreeState) -ne $before
@@ -913,6 +925,10 @@ function Invoke-ChallengeAsk([string[]] $A) {
   $TsvPath = Join-Path $top "$ChDir/reviews.tsv"   # read by Write-ReviewRecord, like the rest below
   $n = $r
   $ok = 0; $timeouts = 0; $others = 0; $report = @()
+  if ($concl -and (Test-NonEmpty $concl)) {
+    $report += "== your conclusion, on file before the reviewers ran ($concl) =="
+    $report += [System.IO.File]::ReadAllText((Join-Path $top $concl), $Utf8).TrimEnd()
+  }
   foreach ($s in $slots) {
     if ($s.State -eq 'skip') { continue }
     $tool = $s.Tool; $label = $s.Label; $model = $s.Model; $effort = $s.Effort; $kind = "challenge-$($s.Num)"

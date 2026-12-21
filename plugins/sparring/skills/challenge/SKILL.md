@@ -101,21 +101,18 @@ project, so make it complete and neutral:
 - **No conclusion.** Leave out your own answer, your hypothesis and any wording that leans
   toward it. Showing a reviewer your conclusion makes it likely to agree.
 
-Then, **before** running the reviewers, tell the user your own conclusion in two or three
-lines ("My answer, before the reviewers see anything: ..."). Write it as reply text: a
-conclusion reached only in your thinking does not count, because the user may see only a
-summary of it, or nothing. Do not write it to a file: the reviewers can read the project, so
-the conversation is the only place they cannot see it.
+Then write your own conclusion to `.sparring/challenge/conclusion.md`, in two or three
+lines: your answer, and every score or number you will later call yours. `ask 1` refuses to
+run without it. The reviewers cannot read it: the script moves it out of the project while
+they run and puts it back afterwards. Keep it out of every other file. Do not change it
+after round 1 has run: a changed conclusion goes in `reply.md` and in the report.
 
 ## 4. Round 1
 
-Start the reply that makes the `CHALLENGE ask 1` call with your conclusion from step 3, as
-text the user reads ("My answer, before the reviewers see anything: ..."), unless an earlier
-reply of yours already states it in full. A line such as "sending the brief to the reviewers
-now" is not it. Telling it after the reviewers have answered does not count. If round 1 ran
-without it, say so in the report; never label a conclusion "before the reviewers" that the
-user did not see before them, and give under that label only what you wrote then: a score
-you did not state then is not a "before" score.
+The output of `ask 1` starts with your conclusion as it was on file before the reviewers
+ran. In the report, "before the reviewers" means that text and nothing else: quote it, and
+do not add a score or a point it does not hold. If you also tell the user your conclusion
+before the call, write it as reply text; the user may see only a summary of your thinking.
 
 Run `CHALLENGE ask 1 <entry> <entry> ...`, one argument per reviewer entry. Every reviewer
 runs at once. The output has one `== reviewer N: tool/model:effort, result ==` line per
@@ -133,7 +130,10 @@ unchecked    what it could not verify
 log first and find the cause. If the brief can remove it (a file outside the project it was
 denied: attach what it needed), do that, then run that one reviewer again once with
 `--only N`. A retry with nothing changed usually fails the same way. In the report, give the
-cause the log shows, not a guess. Exit 4 means no answer was valid: run the same command once more, then show
+cause the log shows, not a guess. If the CLI refused the model name, the id may be spelled
+differently from how the user said it ("astra 6.3" was `gpt-6.3-astra`): compare it with the
+id of the tool's default model in `reviews.tsv` and try the matching spelling once before you
+fall back to `default`; say in the report which id ran. Exit 4 means no answer was valid: run the same command once more, then show
 the error and stop. Exit 7 means all of them timed out: see Timeouts. Exit 6 means the
 working tree changed while they ran, and every answer was rejected: show the user
 `git status` and stop.
@@ -212,8 +212,8 @@ answer are skipped. There is no round 3.
 ## 6. Report
 
 Report briefly:
-- The question, and your conclusion (the one you stated before round 1, and the final one if
-  it changed).
+- The question, and your conclusion (the one in `conclusion.md` before round 1, quoted, and
+  the final one if it changed).
 - **Verdict**: all reviewers agree, they split, or they disagree with you. For each reviewer:
   tool/model, its answer in one line, its confidence, and (after round 2) its verdict. If
   one reviewer ran things and another only read (plain `agy` cannot run or fetch), say so:

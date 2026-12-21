@@ -30,6 +30,7 @@ printf '%s\n' "\$@" > "\$FAKE_ARGS"
 [[ -n "\${FAKE_SLEEP:-}" ]] && sleep "\$FAKE_SLEEP"
 # Where it ran, and what it saw there: a.py's last line, .sparring's entries, branch count.
 pwd -P > "\$FAKE_ARGS.ccwd"
+[[ ! -e .sparring/challenge/conclusion.md ]] || : > "\$FAKE_ARGS.sawconclusion"
 printf '%s|%s|%s' "\$(tail -n 1 a.py 2>/dev/null)" "\$(ls -A .sparring 2>/dev/null | tr '\n' ' ')" \
   "\$(git for-each-ref refs/heads refs/remotes 2>/dev/null | wc -l | tr -d ' ')" > "\$FAKE_ARGS.ccopy"
 echo "model: gpt-fake" >&2; printf 'tokens used\n1,234\n' >&2   # what codex exec logs
@@ -269,9 +270,15 @@ check "init starts a challenge"            '[[ $code -eq 0 && -f .sparring/chall
 "$REVIEW" challenge ask 1 codex </dev/null >/dev/null 2>&1; code=$?
 check "ask needs a brief"                  '[[ $code -eq 2 ]]'
 echo "Why does x stay 1?" > .sparring/challenge/brief.md
+out="$("$REVIEW" challenge ask 1 codex </dev/null 2>&1)"; code=$?
+check "ask 1 needs the conclusion first"   '[[ $code -eq 2 && "$out" == *"conclusion.md is missing"* ]]'
+echo "x is never reassigned." > .sparring/challenge/conclusion.md
+rm -f "$FAKE_ARGS.sawconclusion"
 echo "y = 3" >> a.py   # uncommitted: the +run copy must have it
 out="$(FAKE_AGY_ARGS="$T/agyargs" "$REVIEW" challenge ask 1 codex/default agy+run </dev/null 2>"$T/err")"; code=$?
 check "both reviewers answer"              '[[ $code -eq 0 && "$out" == *"== reviewer 1: codex/default:high, ok =="*"\"answer\""*"== reviewer 2: agy+run/default:high, ok =="* ]]'
+check "conclusion hidden from reviewers"   '[[ ! -e "$FAKE_ARGS.sawconclusion" && ! -e "$(git rev-parse --absolute-git-dir)/sparring-conclusion.md" ]]'
+check "conclusion back, and in the output" '[[ "$(cat .sparring/challenge/conclusion.md)" == "x is never reassigned." && "$out" == "== your conclusion, on file before the reviewers ran"*"x is never reassigned."*"== reviewer 1"* ]]'
 check "answers saved by number"            '[[ -s .sparring/challenge/round-1.1.answer.json && -s .sparring/challenge/round-1.2.answer.json ]]'
 check "agy answer unwrapped"               '! grep -q structured_output .sparring/challenge/round-1.2.answer.json'
 check "challenge schema passed"            'grep -q challenge.schema.json "$FAKE_ARGS" && grep -q challenge.schema.json "$T/agyargs"'
@@ -320,6 +327,7 @@ check "--at: commit saved"                 '[[ $code -eq 0 && "$(cat .sparring/c
 check "--at: a bad commit is refused"      '[[ $code -eq 2 ]]'
 "$REVIEW" challenge init --at HEAD codex,agy </dev/null >/dev/null 2>&1
 echo "Why does x stay 1?" > .sparring/challenge/brief.md
+echo "x is never reassigned." > .sparring/challenge/conclusion.md
 echo "a dirty line" >> a.py   # an uncommitted change the reviewers must not see
 rm -f "$FAKE_ARGS.ccwd" "$T/agyargs.cwd"
 out="$(FAKE_AGY_ARGS="$T/agyargs" "$REVIEW" challenge ask 1 codex agy </dev/null 2>"$T/err")"; code=$?
