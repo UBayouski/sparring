@@ -295,7 +295,9 @@ lines, any of which may be missing; the driver records them in `reviews.tsv`. Wh
 - **Antigravity reviewer:** beta. It runs in `agy`'s plan mode, the only mode that keeps it
   read-only, and in `agy` 1.5 plan mode denies every shell command. So an `agy` review reads
   the diff and files but cannot run your tests, and its summary says what it could not
-  verify. If it asks for a command anyway, it is retried once without commands. Codex reviews
+  verify. If it asks for a command anyway, it is retried once without commands. Plan mode
+  also denies reading files outside the project (an SDK, system headers) or inside its
+  `.git` folder, so it is told so up front, and a denied read gets the same one retry. Codex reviews
   can run tests in its read-only sandbox, and `agy+run` runs them in a throwaway copy (see
   [Reviewers that run your tests](#reviewers-that-run-your-tests)). Older `agy` versions
   printed nothing when not run in a real terminal; if a review comes back empty, update `agy`.

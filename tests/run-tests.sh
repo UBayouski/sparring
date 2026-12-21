@@ -52,11 +52,12 @@ pwd -P > "\$FAKE_ARGS.cwd"
 printf '%s|%s|%s' "\$(tail -n 1 a.py 2>/dev/null)" "\$([[ -f new_file.py ]] && echo new)" "\$([[ -f b.py ]] && echo b)" > "\$FAKE_ARGS.copy"
 [[ -n "\${FAKE_AGY_TOUCH:-}" ]] && echo touched >> "\$FAKE_AGY_TOUCH"
 # FAKE_AGY_DENY=<counter file>: the first FAKE_AGY_DENY_TIMES calls (default 1) ask for a
-# shell command, which plan mode denies, so they return no verdict.
+# shell command (or, with FAKE_AGY_DENY_ACTION=read_file, a file outside the project), which
+# plan mode denies, so they return no verdict.
 if [[ -n "\${FAKE_AGY_DENY:-}" ]]; then
   n="\$(cat "\$FAKE_AGY_DENY" 2>/dev/null || echo 0)"; echo "\$((n + 1))" > "\$FAKE_AGY_DENY"
   if ((n < \${FAKE_AGY_DENY_TIMES:-1})); then
-    echo '{"status":"SUCCESS","response":"","usage":{"total_tokens":5},"denied_actions":[{"action":"command","display_name":"Bash"}]}'
+    echo "{\"conversation_id\":\"fake-deny\",\"status\":\"SUCCESS\",\"response\":\"\",\"usage\":{\"total_tokens\":5},\"denied_actions\":[{\"action\":\"\${FAKE_AGY_DENY_ACTION:-command}\",\"display_name\":\"X\"}]}"
     exit 0
   fi
 fi
@@ -154,6 +155,21 @@ rm -f "$T/deny"
 out="$(FAKE_AGY_DENY="$T/deny" FAKE_AGY_DENY_TIMES=9 "$REVIEW" review --tiebreak 1 agy default low .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
 check "denied twice: fails, no third try"  '[[ $code -eq 4 && "$(cat "$T/deny")" == 2 ]]'
 check "the failure is recorded"            'tail -n 1 .sparring/reviews.tsv | grep -qP "\t2\tfailed$"'
+
+echo "agy reading a file outside the project"
+check "agy is told to stay in the project" 'grep -q "only files inside this project folder" "$FAKE_ARGS"'
+# agy's transcript names the denied file in JSON, so a Windows path has doubled backslashes.
+mkdir -p "$T/denyhome/brain/fake-deny/.system_generated/logs"
+printf '%s\n' '{"error": "user denied permission for read_file(D:\\proj\\.git\\logs\\HEAD)\nDo not attempt"}' \
+  > "$T/denyhome/brain/fake-deny/.system_generated/logs/transcript_full.jsonl"
+rm -f "$T/deny"
+out="$(SPARRING_AGY_HOME="$T/denyhome" FAKE_AGY_DENY="$T/deny" FAKE_AGY_DENY_ACTION=read_file "$REVIEW" review --tiebreak 1 agy default low .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
+check "read denied: retried, then a verdict" '[[ $code -eq 0 && "$(cat "$T/deny")" == 2 ]] && grep -q "which plan mode denies; retrying once with project files only" .sparring/round-1.tiebreak.agy.log'
+check "the log names the denied file"      'grep -qF "denied reading D:\proj\.git\logs\HEAD (outside" .sparring/round-1.tiebreak.agy.log'
+check "the read retry is told why"         'grep -q "tried to read a file outside this project folder" "$FAKE_ARGS"'
+rm -f "$T/deny"
+out="$(FAKE_AGY_DENY="$T/deny" FAKE_AGY_DENY_ACTION=read_file FAKE_AGY_DENY_TIMES=9 "$REVIEW" review --tiebreak 1 agy default low .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
+check "read denied twice: fails with the fix" '[[ $code -eq 4 ]] && grep -q "agy can read only project files outside .git" .sparring/round-1.tiebreak.agy.log'
 "$REVIEW" review --tiebreak 1 agy gemini-x minimal .sparring/round-1.response.md </dev/null >/dev/null   # put the tiebreak back
 
 echo "agy+run (disposable copy)"

@@ -167,7 +167,7 @@ cmd_init() {
     esac
   done
   check_prereqs "$need"
-  git rev-parse --verify HEAD >/dev/null 2>&1 || die "repository has no commits yet; make an initial commit first" 2
+  git rev-parse --verify HEAD >/dev/null 2>&1 || die "repository has no commits yet; make an initial commit first (in an empty project: git commit --allow-empty -m initial)" 2
   mkdir -p "$STATE_DIR"
   # The state directory ignores itself, so the project's .gitignore stays untouched.
   printf '*\n' > "$STATE_DIR/.gitignore"
@@ -843,7 +843,7 @@ challenge_init() {
     need="${need:+$need,}$a"   # codex,agy as one argument or as several
   done
   check_prereqs "$need" any
-  git rev-parse --verify HEAD >/dev/null 2>&1 || die "repository has no commits yet; make an initial commit first" 2
+  git rev-parse --verify HEAD >/dev/null 2>&1 || die "repository has no commits yet; make an initial commit first (in an empty project: git commit --allow-empty -m initial)" 2
   if [[ -n "$at" ]]; then
     a="$at"; at="$(git rev-parse --verify --quiet "$a^{commit}")" || die "not a commit: $a" 2
   fi
@@ -869,7 +869,7 @@ challenge_init() {
     printf '%s\n' "$at" > "$CH_DIR/at"
     echo "challenge: every reviewer works in a clean copy of commit ${at:0:12}"
   fi
-  echo "challenge: write the question and the evidence to $CH_DIR/brief.md, then run: challenge ask 1 <reviewers>"
+  echo "challenge: write the question and the evidence to $CH_DIR/brief.md, then tell the user your own conclusion in your reply (not in a file, not only in your thinking), then run: challenge ask 1 <reviewers>"
   grep '^READY_REVIEWERS:' <<< "$CHECK_OUT" || true
   json_tool >/dev/null || echo "warning: no jq, python3 or node found; answers are not validated"
   return 0

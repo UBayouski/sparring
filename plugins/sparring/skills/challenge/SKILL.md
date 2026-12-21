@@ -86,6 +86,12 @@ project, so make it complete and neutral:
 - **Files, not folders.** Name each file a reviewer should read. Plain `agy` cannot list a
   folder, so "the earlier review is in `.sparring/challenge-previous/`" leaves it guessing
   file names.
+- **Files outside the project, and git history.** Plain `agy` can read only project files
+  outside `.git`: a read of an SDK, system headers, another repository or `.git/` is denied
+  and costs it a retry or its whole review. When the answer may depend on such files (does
+  the SDK ship these headers, what does this system config say, when did this change), check
+  them yourself and save what you found (a listing, the relevant lines with their paths,
+  `git log` output) as a file in `.sparring/challenge/`.
 - **Only current evidence.** Before attaching a file, check it still matches the project:
   notes, checklists and requirement files go stale. Leave out what is out of date, or say in
   the brief which parts no longer hold. Reviewers treat every attached file as true.
@@ -96,13 +102,20 @@ project, so make it complete and neutral:
   toward it. Showing a reviewer your conclusion makes it likely to agree.
 
 Then, **before** running the reviewers, tell the user your own conclusion in two or three
-lines ("My answer, before the reviewers see anything: ..."). Do not write it to a file: the
-reviewers can read the project, so the conversation is the only place they cannot see it.
+lines ("My answer, before the reviewers see anything: ..."). Write it as reply text: a
+conclusion reached only in your thinking does not count, because the user may see only a
+summary of it, or nothing. Do not write it to a file: the reviewers can read the project, so
+the conversation is the only place they cannot see it.
 
 ## 4. Round 1
 
-First check that the user has your conclusion from step 3, in a message of its own. If not,
-send it now: telling it after the reviewers have answered does not count.
+Start the reply that makes the `CHALLENGE ask 1` call with your conclusion from step 3, as
+text the user reads ("My answer, before the reviewers see anything: ..."), unless an earlier
+reply of yours already states it in full. A line such as "sending the brief to the reviewers
+now" is not it. Telling it after the reviewers have answered does not count. If round 1 ran
+without it, say so in the report; never label a conclusion "before the reviewers" that the
+user did not see before them, and give under that label only what you wrote then: a score
+you did not state then is not a "before" score.
 
 Run `CHALLENGE ask 1 <entry> <entry> ...`, one argument per reviewer entry. Every reviewer
 runs at once. The output has one `== reviewer N: tool/model:effort, result ==` line per
@@ -116,8 +129,11 @@ unchecked    what it could not verify
 ```
 
 **Results and exit codes.** Exit 0 means at least one answer is valid; others may say
-`failed`, `invalid` or `timeout`. For `failed` or `invalid`, run that one reviewer again once
-with `--only N`. Exit 4 means no answer was valid: run the same command once more, then show
+`failed`, `invalid` or `timeout`. For `failed` or `invalid`, read the end of that reviewer's
+log first and find the cause. If the brief can remove it (a file outside the project it was
+denied: attach what it needed), do that, then run that one reviewer again once with
+`--only N`. A retry with nothing changed usually fails the same way. In the report, give the
+cause the log shows, not a guess. Exit 4 means no answer was valid: run the same command once more, then show
 the error and stop. Exit 7 means all of them timed out: see Timeouts. Exit 6 means the
 working tree changed while they ran, and every answer was rejected: show the user
 `git status` and stop.
@@ -208,6 +224,8 @@ Report briefly:
   - *Confirmed*: you checked it yourself, in the code (file and line) or in the source it
     cites (URL). A source only a reviewer opened goes under *Plausible*, with whose source
     it is. A plain `agy` "checked:" citing a web page is from memory: `agy` cannot fetch.
+    A web search result is a summary of pages, not the page: a fact you saw only there goes
+    under *Plausible* as "a search result says", until you open the page it names.
     A probe or test a reviewer ran is that reviewer's evidence: name the reviewer ("Codex's
     probe showed"). A finding the reviewer marked "inferred:" stays inferred, however
     plainly the report words it, until you open its source. Code you wrote or read earlier

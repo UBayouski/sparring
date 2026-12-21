@@ -71,7 +71,9 @@ if (`$env:FAKE_AGY_DENY) {
   Set-Content -Path `$env:FAKE_AGY_DENY -Value (`$n + 1)
   `$times = if (`$env:FAKE_AGY_DENY_TIMES) { [int] `$env:FAKE_AGY_DENY_TIMES } else { 1 }
   if (`$n -lt `$times) {
-    '{"status":"SUCCESS","response":"","usage":{"total_tokens":5},"denied_actions":[{"action":"command","display_name":"Bash"}]}'
+    # FAKE_AGY_DENY_ACTION=read_file: denied a file outside the project instead of a command.
+    `$act = if (`$env:FAKE_AGY_DENY_ACTION) { `$env:FAKE_AGY_DENY_ACTION } else { 'command' }
+    '{"conversation_id":"fake-deny","status":"SUCCESS","response":"","usage":{"total_tokens":5},"denied_actions":[{"action":"' + `$act + '","display_name":"X"}]}'
     exit 0
   }
 }
@@ -195,7 +197,29 @@ try {
   $out = Invoke-RevErr review --tiebreak 1 agy default low .sparring\round-1.response.md
   Test-That 'denied twice: fails, no third try' ($code -eq 4 -and (Get-Content $deny) -eq '2')
   Test-That 'the failure is recorded' ((Get-Content .sparring\reviews.tsv)[-1] -match "`t2`tfailed$")
-  Remove-Item Env:FAKE_AGY_DENY, Env:FAKE_AGY_DENY_TIMES
+  Remove-Item Env:FAKE_AGY_DENY_TIMES
+
+  'agy reading a file outside the project'
+  Test-That 'agy is told to stay in the project' ((Get-FakeArgs) -join ' ' -match 'only files inside this project folder')
+  Remove-Item -Force $deny
+  $env:FAKE_AGY_DENY_ACTION = 'read_file'
+  # agy's transcript names the denied file in JSON, so a Windows path has doubled backslashes.
+  $denyTr = "$T\denyhome\brain\fake-deny\.system_generated\logs"
+  New-Item -ItemType Directory -Force $denyTr | Out-Null
+  [System.IO.File]::WriteAllText("$denyTr\transcript_full.jsonl", '{"error": "user denied permission for read_file(D:\\proj\\.git\\logs\\HEAD)\nDo not attempt"}' + "`n")
+  $env:SPARRING_AGY_HOME = "$T\denyhome"
+  $out = Invoke-RevErr review --tiebreak 1 agy default low .sparring\round-1.response.md
+  Remove-Item Env:SPARRING_AGY_HOME
+  $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
+  Test-That 'read denied: retried, then a verdict' ($code -eq 0 -and (Get-Content $deny) -eq '2' -and $log -match 'which plan mode denies; retrying once with project files only')
+  Test-That 'the log names the denied file' ($log.Contains('denied reading D:\proj\.git\logs\HEAD (outside'))
+  Test-That 'the read retry is told why' ((Get-FakeArgs) -join ' ' -match 'tried to read a file outside this project folder')
+  Remove-Item -Force $deny
+  $env:FAKE_AGY_DENY_TIMES = '9'
+  $out = Invoke-RevErr review --tiebreak 1 agy default low .sparring\round-1.response.md
+  $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
+  Test-That 'read denied twice: fails with the fix' ($code -eq 4 -and $log -match 'agy can read only project files outside \.git')
+  Remove-Item Env:FAKE_AGY_DENY, Env:FAKE_AGY_DENY_TIMES, Env:FAKE_AGY_DENY_ACTION
   $null = Invoke-Rev review --tiebreak 1 agy gemini-x minimal .sparring\round-1.response.md   # put the tiebreak back
 
   'agy+run (disposable copy)'

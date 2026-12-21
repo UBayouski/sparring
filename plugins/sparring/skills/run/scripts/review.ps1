@@ -197,7 +197,7 @@ function Invoke-Init([string[]] $A) {
   }
   $null = Invoke-Check $Need
   & git rev-parse --verify HEAD *> $null
-  if ($LASTEXITCODE -ne 0) { Die 'repository has no commits yet; make an initial commit first' 2 }
+  if ($LASTEXITCODE -ne 0) { Die 'repository has no commits yet; make an initial commit first (in an empty project: git commit --allow-empty -m initial)' 2 }
   New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
   # The state directory ignores itself, so the project's .gitignore stays untouched.
   Set-Content -Path (Join-Path $StateDir '.gitignore') -Value '*' -Encoding ascii
@@ -772,7 +772,7 @@ function Invoke-ChallengeInit([string[]] $A) {
   $need = @($tools | Where-Object { $_ }) -join ','   # codex,agy arrives as one argument or as several
   $checkOut = @(Invoke-Check $need -DeepWhenAny)
   & git rev-parse --verify HEAD *> $null
-  if ($LASTEXITCODE -ne 0) { Die 'repository has no commits yet; make an initial commit first' 2 }
+  if ($LASTEXITCODE -ne 0) { Die 'repository has no commits yet; make an initial commit first (in an empty project: git commit --allow-empty -m initial)' 2 }
   if ($at) {
     $given = $at
     $at = (& git rev-parse --verify --quiet "$given^{commit}" 2>$null)
@@ -802,7 +802,7 @@ function Invoke-ChallengeInit([string[]] $A) {
     [System.IO.File]::WriteAllText((Join-Path $top "$ChDir/at"), "$at`n", $Utf8)
     Write-Output "challenge: every reviewer works in a clean copy of commit $($at.Substring(0, 12))"
   }
-  Write-Output "challenge: write the question and the evidence to $ChDir/brief.md, then run: challenge ask 1 <reviewers>"
+  Write-Output "challenge: write the question and the evidence to $ChDir/brief.md, then tell the user your own conclusion in your reply (not in a file, not only in your thinking), then run: challenge ask 1 <reviewers>"
   $checkOut | Where-Object { $_ -match '^READY_REVIEWERS:' } | ForEach-Object { Write-Output $_ }
 }
 

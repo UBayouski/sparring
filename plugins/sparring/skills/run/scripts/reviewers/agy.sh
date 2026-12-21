@@ -32,8 +32,12 @@ command -v agy >/dev/null 2>&1 || { echo "agy CLI not found; run /sparring:check
 # rules are ignored there), and a denied command ends the turn with no verdict. So agy is
 # told up front to work from the files only. If it asks for a command anyway, it gets one
 # retry with a stricter note. Outside plan mode agy can write files, so that is not an option.
-NO_COMMANDS='Important for this reviewer: shell commands are not available here, so ignore the earlier permission to run tests or linters. Asking for any command ends the review with no result. Use only your file reading tools, and say in summary what you could not verify without running code.'
+# Headless plan mode also denies reading any file outside the project folder (an SDK, system
+# headers) or inside its .git folder (git history), and that denial ends the turn the same
+# way: same note up front, same one retry.
+NO_COMMANDS='Important for this reviewer: shell commands are not available here, so ignore the earlier permission to run tests or linters. Asking for any command ends the review with no result. You can read only files inside this project folder, and not its .git folder: reading any other file (an SDK, system headers, another project, git history) is denied and also ends the review with no result. Use only your file reading tools, and say in summary what you could not verify without running code or reading outside the project.'
 RETRY_NOTE='Your previous attempt asked for a shell command and was stopped. Do not request any command or tool that runs code. Read the files and return the verdict.'
+RETRY_READ_NOTE='Your previous attempt tried to read a file outside this project folder or inside its .git folder and was stopped. Read only project files outside .git, and list what you could not check as unverified. Return the verdict.'
 
 # Stop agy a little before the driver's watchdog does, so it can exit cleanly.
 limit="${SPARRING_REVIEW_TIMEOUT:-540}"
@@ -67,12 +71,33 @@ envelope="$(run_agy "$prompt" "$limit")"
 [[ -n "$envelope" ]] || { echo "agy returned no output (older agy versions drop output when not run in a terminal; update agy)" >&2; exit 4; }
 attempts=1 total="$(tokens_of "$envelope")"
 
+# The file (outside the project, or in .git) that agy was denied, from its transcript (empty
+# if none found). The transcript is JSON, so Windows backslashes appear doubled.
+denied_read_of() {
+  local id f
+  id="$(grep -o '"conversation_id": *"[A-Za-z0-9-]*"' <<< "$1" | head -n 1 | sed 's/.*"\([A-Za-z0-9-]*\)"$/\1/')" || true
+  [[ -n "$id" ]] || return 0
+  f="${SPARRING_AGY_HOME:-$HOME/.gemini/antigravity-cli}/brain/$id/.system_generated/logs/transcript_full.jsonl"
+  [[ -f "$f" ]] || return 0
+  grep -o 'user denied permission for read_file([^)]*' "$f" | head -n 1 | sed 's/.*read_file(//; s/\\\\/\\/g' || true
+}
+
 left=$((limit - (SECONDS - started)))
-if ((!allow_commands)) && ! grep -q '"structured_output"' <<< "$envelope" && grep -q '"denied_actions":.*"command"' <<< "$envelope" && ((left >= 60)); then
-  echo "agy asked for a shell command, which plan mode denies; retrying once without commands" >&2
-  envelope="$(run_agy "$prompt"$'\n\n'"$RETRY_NOTE" "$left")" || true
-  attempts=2
-  t="$(tokens_of "$envelope")"; [[ -n "$t" ]] && total=$(( ${total:-0} + t ))
+denied_read=""
+if ((!allow_commands)) && ! grep -q '"structured_output"' <<< "$envelope"; then
+  if grep -q '"denied_actions":.*"command"' <<< "$envelope"; then note="$RETRY_NOTE"
+    msg="agy asked for a shell command, which plan mode denies; retrying once without commands"
+  elif grep -q '"denied_actions":.*"read_file"' <<< "$envelope"; then note="$RETRY_READ_NOTE"
+    denied_read="$(denied_read_of "$envelope")"
+    msg="agy was denied reading ${denied_read:-a file} (outside the project, or in .git), which plan mode denies; retrying once with project files only"
+  else note=""
+  fi
+  if [[ -n "$note" ]] && ((left >= 60)); then
+    echo "$msg" >&2
+    envelope="$(run_agy "$prompt"$'\n\n'"$note" "$left")" || true
+    attempts=2
+    t="$(tokens_of "$envelope")"; [[ -n "$t" ]] && total=$(( ${total:-0} + t ))
+  fi
 fi
 [[ -n "$total" ]] && echo "sparring-meta: tokens=$total" >&2
 ran="$(model_of "$envelope")"; [[ -n "$ran" ]] && echo "sparring-meta: model=$ran" >&2
@@ -95,5 +120,10 @@ extract() {
 if [[ -z "$envelope" ]] || ! printf '%s' "$envelope" | extract > "$out"; then
   echo "agy envelope has no structured_output:" >&2
   printf '%s\n' "$envelope" >&2
+  # agy's own message suggests an allow-rule in settings.json; that is not the fix here.
+  if grep -q '"denied_actions":.*"read_file"' <<< "$envelope"; then
+    p="$(denied_read_of "$envelope")"; p="${p:-$denied_read}"
+    echo "sparring: agy can read only project files outside .git${p:+ (it asked for $p)}. Copy what the reviewers need (for git history, the git log output) into the run folder under .sparring/ and name it in the brief, then run this reviewer again." >&2
+  fi
   exit 4
 fi

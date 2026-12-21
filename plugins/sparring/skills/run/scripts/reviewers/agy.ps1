@@ -23,8 +23,12 @@ if ($Effort -eq 'minimal') { $Effort = 'low' }
 # rules are ignored there), and a denied command ends the turn with no verdict. So agy is
 # told up front to work from the files only. If it asks for a command anyway, it gets one
 # retry with a stricter note. Outside plan mode agy can write files, so that is not an option.
-$noCommands = 'Important for this reviewer: shell commands are not available here, so ignore the earlier permission to run tests or linters. Asking for any command ends the review with no result. Use only your file reading tools, and say in summary what you could not verify without running code.'
+# Headless plan mode also denies reading any file outside the project folder (an SDK, system
+# headers) or inside its .git folder (git history), and that denial ends the turn the same
+# way: same note up front, same one retry.
+$noCommands = 'Important for this reviewer: shell commands are not available here, so ignore the earlier permission to run tests or linters. Asking for any command ends the review with no result. You can read only files inside this project folder, and not its .git folder: reading any other file (an SDK, system headers, another project, git history) is denied and also ends the review with no result. Use only your file reading tools, and say in summary what you could not verify without running code or reading outside the project.'
 $retryNote = 'Your previous attempt asked for a shell command and was stopped. Do not request any command or tool that runs code. Read the files and return the verdict.'
+$retryReadNote = 'Your previous attempt tried to read a file outside this project folder or inside its .git folder and was stopped. Read only project files outside .git, and list what you could not check as unverified. Return the verdict.'
 
 # Stop agy a little before the driver's watchdog does, so it can exit cleanly.
 $limit = if ($env:SPARRING_REVIEW_TIMEOUT) { [int] $env:SPARRING_REVIEW_TIMEOUT } else { 540 }
@@ -46,6 +50,17 @@ function Invoke-Agy([string] $Text, [int] $Seconds) {
   $o
 }
 function Read-Envelope([string] $Text) { try { $Text | ConvertFrom-Json } catch { $null } }
+function Test-Denied($Data, [string] $Action) { @($Data.denied_actions | Where-Object { $_.action -eq $Action }).Count -gt 0 }
+# The file (outside the project, or in .git) that agy was denied, from its transcript ('' if
+# none found). The transcript is JSON, so Windows backslashes appear doubled.
+function Get-DeniedRead($Data) {
+  if (-not ($Data -and $Data.conversation_id -match '^[A-Za-z0-9-]+$')) { return '' }
+  $agyHome = if ($env:SPARRING_AGY_HOME) { $env:SPARRING_AGY_HOME } else { Join-Path $HOME '.gemini\antigravity-cli' }
+  $tr = Join-Path $agyHome "brain\$($Data.conversation_id)\.system_generated\logs\transcript_full.jsonl"
+  if (-not (Test-Path -LiteralPath $tr)) { return '' }
+  $m = [regex]::Match([System.IO.File]::ReadAllText($tr), 'user denied permission for read_file\(([^)]*)')
+  if ($m.Success) { $m.Groups[1].Value.Replace('\\', '\') } else { '' }
+}
 
 $prompt = [System.IO.File]::ReadAllText((Resolve-Path $PromptFile))
 if (-not $allowCommands) { $prompt += "`n`n" + $noCommands }
@@ -58,10 +73,19 @@ $attempts = 1
 $total = if ($data.usage -and $data.usage.total_tokens) { [long] $data.usage.total_tokens } else { $null }
 
 $left = $limit - [int] ((Get-Date) - $started).TotalSeconds
-$denied = @($data.denied_actions | Where-Object { $_.action -eq 'command' }).Count -gt 0
-if (-not $allowCommands -and $null -eq $data.structured_output -and $denied -and $left -ge 60) {
-  [Console]::Error.WriteLine('agy asked for a shell command, which plan mode denies; retrying once without commands')
-  $envelope = Invoke-Agy ($prompt + "`n`n" + $retryNote) $left
+$note = $null; $deniedRead = ''
+if (-not $allowCommands -and $null -eq $data.structured_output) {
+  if (Test-Denied $data 'command') {
+    $note = $retryNote; $msg = 'agy asked for a shell command, which plan mode denies; retrying once without commands'
+  } elseif (Test-Denied $data 'read_file') {
+    $note = $retryReadNote; $deniedRead = Get-DeniedRead $data
+    $what = if ($deniedRead) { $deniedRead } else { 'a file' }
+    $msg = "agy was denied reading $what (outside the project, or in .git), which plan mode denies; retrying once with project files only"
+  }
+}
+if ($note -and $left -ge 60) {
+  [Console]::Error.WriteLine($msg)
+  $envelope = Invoke-Agy ($prompt + "`n`n" + $note) $left
   $attempts = 2
   $data = Read-Envelope $envelope
   if ($data -and $data.usage -and $data.usage.total_tokens) { $total = [long] $total + [long] $data.usage.total_tokens }
@@ -79,6 +103,15 @@ if ($data -and $data.conversation_id -match '^[A-Za-z0-9-]+$') {
 }
 [Console]::Error.WriteLine("sparring-meta: attempts=$attempts")
 
-if ($null -eq $data -or $null -eq $data.structured_output) { [Console]::Error.WriteLine("agy envelope has no structured_output: $envelope"); exit 4 }
+if ($null -eq $data -or $null -eq $data.structured_output) {
+  [Console]::Error.WriteLine("agy envelope has no structured_output: $envelope")
+  # agy's own message suggests an allow-rule in settings.json; that is not the fix here.
+  if ($data -and (Test-Denied $data 'read_file')) {
+    $p = Get-DeniedRead $data; if (-not $p) { $p = $deniedRead }
+    $where = if ($p) { " (it asked for $p)" } else { '' }
+    [Console]::Error.WriteLine("sparring: agy can read only project files outside .git$where. Copy what the reviewers need (for git history, the git log output) into the run folder under .sparring/ and name it in the brief, then run this reviewer again.")
+  }
+  exit 4
+}
 $json = $data.structured_output | ConvertTo-Json -Depth 20
 [System.IO.File]::WriteAllText($Out, $json, (New-Object System.Text.UTF8Encoding $false))
