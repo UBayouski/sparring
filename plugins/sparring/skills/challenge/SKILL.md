@@ -125,6 +125,12 @@ findings     [{id, location, claim, evidence}]
 unchecked    what it could not verify
 ```
 
+**Read every answer in full.** Run `CHALLENGE ask` as written: do not pipe it through `tail`
+or `head`, which cuts the start (your conclusion, the result lines, the first reviewer's
+answer). Two long answers can still exceed what the tool shows you. Each answer is saved as
+`.sparring/challenge/round-<round>.<N>.answer.json`: if the output is cut or shortened, read
+those files, with every finding and `unchecked`, before you compare.
+
 **Results and exit codes.** Exit 0 means at least one answer is valid; others may say
 `failed`, `invalid` or `timeout`. For `failed` or `invalid`, read the end of that reviewer's
 log first and find the cause. If the brief can remove it (a file outside the project it was
@@ -204,6 +210,10 @@ C2: disputed - why, with the evidence (file and line, command output)
 ...
 ```
 
+Before you send it, read the reply once against itself: a conclusion that says one thing in
+one line and the opposite in another ("the default view includes X", then "do not change the
+default view") costs the round, because the reviewer answers the contradiction.
+
 Then run `CHALLENGE ask 2 <same entries, same order>`. Each reviewer sees its own round 1
 answer and the reply, and returns `verdict` (agree | disagree | partly), `comment`, and
 `points` with each finding marked `stands` or `withdrawn`. Reviewers without a round 1
@@ -215,7 +225,9 @@ Report briefly:
 - The question, and your conclusion (the one in `conclusion.md` before round 1, quoted, and
   the final one if it changed).
 - **Verdict**: all reviewers agree, they split, or they disagree with you. For each reviewer:
-  tool/model, its answer in one line, its confidence, and (after round 2) its verdict. If
+  tool/model, its answer in one line, its confidence, and (after round 2) its verdict. For
+  a `partly` or `disagree`, say what the reviewer still objects to, also when the objection
+  is to your reply itself (a contradiction in it, a decision it left open). If
   one reviewer ran things and another only read (plain `agy` cannot run or fetch), say so:
   the same "high" does not weigh the same.
 - **The strongest point against your conclusion**, with its evidence, and whether it stands.
