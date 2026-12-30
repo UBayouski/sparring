@@ -255,7 +255,10 @@ Report briefly:
   Where one reviewer's finding contradicts another's, name both: "Antigravity says X; Codex
   says the opposite (C10), and the docs it cites back Codex", not "Codex makes the same point".
   When two proposed fixes change the same check, say how they combine (one makes a match
-  stricter, the other looser: which cases each one still reaches).
+  stricter, the other looser: which cases each one still reaches). If you merge two
+  reviewers' fixes into one, the merge is your proposal: say so, and that neither reviewer
+  saw it. If one reviewer said to keep what the other said to replace, give both before the
+  merge.
   When a reviewer withdraws a point or a ranking in round 2 but rebuts the argument you gave
   against it, report the rebuttal as well as the withdrawal: "Codex dropped it to second
   place, but says an ordinary I/O error triggers it, not only a crash".
@@ -276,7 +279,9 @@ Report briefly:
   `.sparring/challenge-previous/`).
 
 Before you send the report, go through each reviewer's finding ids and the smaller points
-in its answer: each one is in the report, in a count, or named as disputed. A reduced
+in its answer: each one is in the report, in a count, or named as disputed. One finding
+can hold several points (a second claim after "Also", a second fix in its evidence, a caveat
+on its own fix): reporting the first does not cover the rest. A reduced
 version of an option a reviewer rejected as too big ("one scenario fits in 40–55 h") is an
 option: list it beside the alternatives. Before you advise against an option because of a
 flaw, check whether a reviewer's version of it avoids that flaw (keeps the finding and
