@@ -46,8 +46,13 @@ cat > "$T/bin/agy" <<EOF
 #!/usr/bin/env bash
 [[ "\${1:-}" == --version ]] && { echo "agy 1.2.4-fake"; exit 0; }
 [[ "\${2:-}" == "Reply with only the word ok."* ]] && { echo "\${FAKE_AGY_PROBE-ok}"; exit "\${FAKE_AGY_PROBE_EXIT:-0}"; }
+[[ "\${1:-}" == models ]] && { echo "Fetching available models..." >&2; printf '%s\t%s\n' gemini-4-neon-high "Gemini Neon (High)" gemini-4-neon-low "Gemini Neon (Low)" gemini-4-carbon-high "Gemini Carbon (High)" gemini-pro-orchestrator-neon "Orchestrator (Neon)"; exit 0; }
 FAKE_ARGS="\${FAKE_AGY_ARGS:-\$FAKE_ARGS}"   # its own file when it runs next to codex
 printf '%s\n' "\$@" > "\$FAKE_ARGS"
+# Like the real agy, refuse a model name that is not one of its ids.
+for bad in neon gemini-4 xenon; do
+  [[ " \$* " == *" --model \$bad "* ]] && { echo "error: invalid model selection (--model \"\$bad\")" >&2; exit 1; }
+done
 # Where it ran, and what that folder held: a.py's last line, new_file.py, b.py (for +run).
 pwd -P > "\$FAKE_ARGS.cwd"
 printf '%s|%s|%s' "\$(tail -n 1 a.py 2>/dev/null)" "\$([[ -f new_file.py ]] && echo new)" "\$([[ -f b.py ]] && echo b)" > "\$FAKE_ARGS.copy"
@@ -171,6 +176,15 @@ check "the read retry is told why"         'grep -q "tried to read a file outsid
 rm -f "$T/deny"
 out="$(FAKE_AGY_DENY="$T/deny" FAKE_AGY_DENY_ACTION=read_file FAKE_AGY_DENY_TIMES=9 "$REVIEW" review --tiebreak 1 agy default low .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
 check "read denied twice: fails with the fix" '[[ $code -eq 4 ]] && grep -q "agy can read only project files outside .git" .sparring/round-1.tiebreak.agy.log'
+"$REVIEW" review --tiebreak 1 agy gemini-x minimal .sparring/round-1.response.md </dev/null >/dev/null   # put the tiebreak back
+
+echo "agy model name that is not an id"
+out="$("$REVIEW" review --tiebreak 1 agy neon high .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
+check "agy short model name: the one id at that effort runs" '[[ $code -eq 0 ]] && grep -qx gemini-4-neon-high "$FAKE_ARGS" && grep -q "running gemini-4-neon-high" .sparring/round-1.tiebreak.agy.log'
+out="$("$REVIEW" review --tiebreak 1 agy gemini-4 high .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
+check "agy ambiguous model name: fails, lists the ids" '[[ $code -ne 0 ]] && grep -q "Ids with that name: gemini-4-neon-high gemini-4-neon-low gemini-4-carbon-high" .sparring/round-1.tiebreak.agy.log'
+out="$("$REVIEW" review --tiebreak 1 agy xenon high .sparring/round-1.response.md 2>&1 </dev/null)"; code=$?
+check "agy unknown model name: fails, says so" '[[ $code -ne 0 ]] && grep -q "lists no model with" .sparring/round-1.tiebreak.agy.log'
 "$REVIEW" review --tiebreak 1 agy gemini-x minimal .sparring/round-1.response.md </dev/null >/dev/null   # put the tiebreak back
 
 echo "agy+run (disposable copy)"

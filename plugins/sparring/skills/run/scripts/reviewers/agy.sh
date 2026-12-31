@@ -67,7 +67,29 @@ model_of() {
 
 prompt="$(cat "$prompt_file")"
 ((allow_commands)) || prompt+=$'\n\n'"$NO_COMMANDS"
-envelope="$(run_agy "$prompt" "$limit")"
+# agy's model ids carry the effort (gemini-4-neon-high), and it refuses a short name such as
+# "neon" at once. If the refused name is no listed id, but exactly one listed id contains it
+# and ends in the effort, run with that id; otherwise print the ids that contain it.
+resolve_model() {
+  local ids match pick
+  [[ "$model" != default ]] && ((SECONDS - started < 30)) || return 1
+  ids="$(agy models 2>/dev/null </dev/null | tr -d '\r' | awk '{print $1}')" || return 1
+  grep -qxF -- "$model" <<< "$ids" && return 1   # a real id: the failure is something else
+  match="$(grep -F -- "$model" <<< "$ids" || true)"
+  [[ -n "$match" ]] || { echo "sparring: agy lists no model with \"$model\" in its id (run: agy models)" >&2; return 1; }
+  pick="$(grep -- "-$effort\$" <<< "$match" || true)"
+  if [[ -n "$pick" && "$(grep -c . <<< "$pick")" -eq 1 ]]; then
+    echo "sparring: agy has no model id \"$model\"; running $pick, the only id with that name at effort $effort" >&2
+    model="$pick"; return 0
+  fi
+  echo "sparring: agy has no model id \"$model\". Ids with that name: $(tr '\n' ' ' <<< "$match"). Put one of them in the reviewer entry." >&2
+  return 1
+}
+envelope="$(run_agy "$prompt" "$limit")" && rc=0 || rc=$?
+if ((rc != 0)); then
+  resolve_model || exit "$rc"
+  envelope="$(run_agy "$prompt" "$limit")"
+fi
 [[ -n "$envelope" ]] || { echo "agy returned no output (older agy versions drop output when not run in a terminal; update agy)" >&2; exit 4; }
 attempts=1 total="$(tokens_of "$envelope")"
 

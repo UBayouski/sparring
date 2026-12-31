@@ -139,7 +139,10 @@ denied: attach what it needed), do that, then run that one reviewer again once w
 cause the log shows, not a guess. If the CLI refused the model name, the id may be spelled
 differently from how the user said it ("astra 6.3" was `gpt-6.3-astra`): compare it with the
 id of the tool's default model in `reviews.tsv` and try the matching spelling once before you
-fall back to `default`; say in the report which id ran. Exit 4 means no answer was valid: run the same command once more, then show
+fall back to `default`; say in the report which id ran. For `agy` the script does this
+itself: its ids carry the effort (`gemini-4-neon-high`), so for a short name ("neon") it runs
+the one id with that name at the entry's effort, and otherwise its log lists the ids to
+choose from. Keep the entry as you wrote it for round 2. Exit 4 means no answer was valid: run the same command once more, then show
 the error and stop. Exit 7 means all of them timed out: see Timeouts. Exit 6 means the
 working tree changed while they ran, and every answer was rejected: show the user
 `git status` and stop.

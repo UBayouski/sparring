@@ -58,8 +58,12 @@ if (`$a[1] -like 'Reply with only the word ok.*') {
   if (`$null -ne `$env:FAKE_AGY_PROBE) { `$env:FAKE_AGY_PROBE } else { 'ok' }
   if (`$env:FAKE_AGY_PROBE_EXIT) { exit [int] `$env:FAKE_AGY_PROBE_EXIT } else { exit 0 }
 }
+if (`$a[0] -eq 'models') { "gemini-4-neon-high`tGemini Neon (High)"; "gemini-4-neon-low`tGemini Neon (Low)"; "gemini-4-carbon-high`tGemini Carbon (High)"; "gemini-pro-orchestrator-neon`tOrchestrator (Neon)"; exit 0 }
 if (`$env:FAKE_AGY_ARGS) { `$env:FAKE_ARGS = `$env:FAKE_AGY_ARGS }   # its own file when it runs next to codex
 `$a | Set-Content -Encoding utf8 `$env:FAKE_ARGS
+# Like the real agy, refuse a model name that is not one of its ids.
+`$mi = [array]::IndexOf(`$a, '--model')
+if (`$mi -ge 0 -and @('neon', 'gemini-4', 'xenon') -contains `$a[`$mi + 1]) { [Console]::Error.WriteLine('error: invalid model selection'); exit 1 }
 # Where it ran, and what that folder held (for +run): a.py's bytes, with space.py, b.py.
 (Get-Location).Path | Set-Content -Encoding utf8 "`$env:FAKE_ARGS.cwd"
 `$aHash = if (Test-Path a.py) { (Get-FileHash a.py).Hash } else { '' }
@@ -221,6 +225,18 @@ try {
   $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
   Test-That 'read denied twice: fails with the fix' ($code -eq 4 -and $log -match 'agy can read only project files outside \.git')
   Remove-Item Env:FAKE_AGY_DENY, Env:FAKE_AGY_DENY_TIMES, Env:FAKE_AGY_DENY_ACTION
+  $null = Invoke-Rev review --tiebreak 1 agy gemini-x minimal .sparring\round-1.response.md   # put the tiebreak back
+
+  'agy model name that is not an id'
+  $out = Invoke-RevErr review --tiebreak 1 agy neon high .sparring\round-1.response.md
+  $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
+  Test-That 'agy short model name: the one id at that effort runs' ($code -eq 0 -and (Get-FakeArgs) -contains 'gemini-4-neon-high' -and $log -match 'running gemini-4-neon-high')
+  $out = Invoke-RevErr review --tiebreak 1 agy gemini-4 high .sparring\round-1.response.md
+  $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
+  Test-That 'agy ambiguous model name: fails, lists the ids' ($code -ne 0 -and $log -match 'Ids with that name: gemini-4-neon-high gemini-4-neon-low gemini-4-carbon-high')
+  $out = Invoke-RevErr review --tiebreak 1 agy xenon high .sparring\round-1.response.md
+  $log = Get-Content -Raw .sparring\round-1.tiebreak.agy.log
+  Test-That 'agy unknown model name: fails, says so' ($code -ne 0 -and $log -match 'lists no model with')
   $null = Invoke-Rev review --tiebreak 1 agy gemini-x minimal .sparring\round-1.response.md   # put the tiebreak back
 
   'agy+run (disposable copy)'

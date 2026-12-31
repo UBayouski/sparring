@@ -65,6 +65,28 @@ function Get-DeniedRead($Data) {
 $prompt = [System.IO.File]::ReadAllText((Resolve-Path $PromptFile))
 if (-not $allowCommands) { $prompt += "`n`n" + $noCommands }
 $envelope = Invoke-Agy $prompt $limit
+# agy's model ids carry the effort (gemini-4-neon-high), and it refuses a short name such as
+# "neon" at once. If the refused name is no listed id, but exactly one listed id contains it
+# and ends in the effort, run with that id; otherwise print the ids that contain it.
+if ($agyExit -ne 0 -and $Model -ne 'default' -and ((Get-Date) - $started).TotalSeconds -lt 30) {
+  $failed = $agyExit
+  $ids = @($null | & agy models 2>$null | ForEach-Object { ("$_" -split '\s+')[0] } | Where-Object { $_ })
+  if ($ids -notcontains $Model) {
+    $match = @($ids | Where-Object { $_.Contains($Model) })
+    $pick = @($match | Where-Object { $_.EndsWith("-$Effort") })
+    if ($pick.Count -eq 1) {
+      [Console]::Error.WriteLine("sparring: agy has no model id `"$Model`"; running $($pick[0]), the only id with that name at effort $Effort")
+      $Model = $pick[0]
+      $envelope = Invoke-Agy $prompt $limit
+    } elseif ($match.Count -gt 0) {
+      [Console]::Error.WriteLine("sparring: agy has no model id `"$Model`". Ids with that name: $($match -join ' '). Put one of them in the reviewer entry.")
+      $agyExit = $failed
+    } else {
+      [Console]::Error.WriteLine("sparring: agy lists no model with `"$Model`" in its id (run: agy models)")
+      $agyExit = $failed
+    }
+  }
+}
 if ($agyExit -ne 0) { exit $agyExit }
 if (-not $envelope) { [Console]::Error.WriteLine('agy returned no output (older agy versions drop output when not run in a terminal; update agy)'); exit 4 }
 $data = Read-Envelope $envelope
