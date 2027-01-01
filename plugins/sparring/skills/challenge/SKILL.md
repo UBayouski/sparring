@@ -60,7 +60,14 @@ and `run_in_background: true`; wait for the completion notification and read its
    keep it, and say in the report that `agy+run` could have run it.
    - If it reports missing prerequisites, run the `sparring:check` skill to fix them, then
      run `CHALLENGE init` again. Stop if they are still missing.
-   - If it reports no commits, tell the user and stop.
+   - If it reports no git repository, or no commits: the script needs a commit to copy the
+     project from and to notice changed files. In a folder that holds only the material
+     under review (research notes, a hackathon folder), make one yourself: `git init` if
+     needed, then commit only the files or the folder the reviewers should read, never
+     the whole tree (`git add -A`). Leave your own ranking or draft answer out of that commit and pass it as
+     `--at`, so the reviewers do not see those files. Say in the report that you created
+     the repository or the commit, and that deleting `.git` undoes it. In any other folder
+     (source code without git, a folder inside a larger tree), tell the user and stop.
    - With `--at`, the reviewers see only that commit and `.sparring/challenge/`. Put every
      file they need from elsewhere (logs, later versions, notes) in `.sparring/challenge/`.
    - `.sparring/` holds a `.gitignore` with `*`, so git already ignores it. Do not add it to
@@ -70,7 +77,10 @@ and `run_in_background: true`; wait for the completion notification and read its
 ## 3. Write the brief, without your conclusion
 
 Write `.sparring/challenge/brief.md`. The reviewers start with nothing but this file and the
-project, so make it complete and neutral:
+project, so make it complete and neutral. Write it, `conclusion.md` and later `reply.md` with
+the Write tool, each as its own step, and run `CHALLENGE ask` as a command of its own: a
+shell command that writes the files and starts the reviewers in one go hides the brief and
+your conclusion from the user.
 
 - **The question**, phrased openly ("What causes X?", "Is this migration safe to run twice?"),
   not as the answer you expect. If the user asked to test a specific claim, state it as a
